@@ -18,7 +18,7 @@
 
 | 項目 | 決定 | 根拠 |
 |---|---|---|
-| データ | openBD（内容紹介つき 約10万件） | |
+| データ | openBD（全件 約195万件。内容紹介は約7%の書誌だけにある） | [ADR-006](docs/adr/006-all-records.md) |
 | 検索エンジン | Elasticsearch 9.5 | |
 | 日本語の分割 | bigram | |
 | API・検索・投入・評価 | Python / FastAPI | [ADR-001](docs/adr/001-language.md) |

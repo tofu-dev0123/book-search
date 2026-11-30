@@ -1,6 +1,6 @@
 # book-search
 
-日本語書籍の検索 API と検索 UI。openBD の書誌データ（内容紹介つき 約10万件）を Elasticsearch に投入し、索引語検索のベースラインから、索引語側の改善、ベクトル検索とのハイブリッド検索へ段階的に改善する。
+日本語書籍の検索 API と検索 UI。openBD の書誌データ（全件 約195万件）を Elasticsearch に投入し、索引語検索のベースラインから、索引語側の改善、ベクトル検索とのハイブリッド検索へ段階的に改善する。
 各段階の検索品質を nDCG で測定し、段階ごとの改善幅を比較できるようにする。
 
 ## 技術構成
@@ -38,3 +38,4 @@ Elasticsearch が `127.0.0.1:9200` で起動する。疎通確認と停止の手
 | [003](docs/adr/003-search-engine.md) | 検索エンジンに Elasticsearch 9.5 を使う（RRF はアプリ側で計算する） |
 | [004](docs/adr/004-japanese-tokenization.md) | 日本語の分割に bigram を使う |
 | [005](docs/adr/005-stages.md) | 段階構成を見直し、生成検索を段階から外す |
+| [006](docs/adr/006-all-records.md) | 内容紹介の有無で絞らず、openBD の全件を投入する |

@@ -28,3 +28,13 @@
 {"id": "q28", "split": "dev", "type": "weakness", "query": "京都", "intent": "京都（土地・歴史・観光）を扱った本"}
 {"id": "q29", "split": "test", "type": "weakness", "query": "国語", "intent": "日本の学校教育の国語科の本（教科書・問題集・指導法）"}
 {"id": "q30", "split": "dev", "type": "weakness", "query": "愛", "intent": "愛をテーマにした本（恋愛・家族愛など）"}
+{"id": "q31", "split": "test", "type": "title", "query": "C言語プログラミングレッスン", "intent": "書籍『C言語プログラミングレッスン 文法編』そのもの", "target_isbn": ""}
+{"id": "q32", "split": "dev", "type": "title", "query": "作って学べる Unity本格入門", "intent": "書籍『作って学べる Unity本格入門』そのもの", "target_isbn": ""}
+{"id": "q33", "split": "dev", "type": "author", "query": "掌田津耶乃", "intent": "掌田津耶乃が著者の本", "target_isbn": ""}
+{"id": "q34", "split": "dev", "type": "topic", "query": "Python 入門", "intent": "プログラミング言語 Python を初めて学ぶ人向けの入門書"}
+{"id": "q35", "split": "dev", "type": "topic", "query": "生成AI 活用", "intent": "生成AI（ChatGPT など）を仕事や生活で活用する方法を説明する本"}
+{"id": "q36", "split": "test", "type": "topic", "query": "新NISA 入門", "intent": "2024年に始まった新しい NISA 制度で投資を始める人向けの入門書"}
+{"id": "q37", "split": "dev", "type": "topic", "query": "宅建 過去問", "intent": "宅建士試験の過去問題集。令和8年度（2026年度）以降の試験に向けた版"}
+{"id": "q38", "split": "dev", "type": "intent", "query": "プログラミング未経験からWebアプリを作れるようになる本", "intent": "プログラミング経験のない人が、Web アプリケーションを作れるようになるまでを解説する入門書"}
+{"id": "q39", "split": "dev", "type": "intent", "query": "仕事でデータ分析を始めたい人向けの本", "intent": "業務でデータ分析を始める人向けに、Excel・Python・SQL などを使った分析の方法を説明する本"}
+{"id": "q40", "split": "test", "type": "intent", "query": "社内のシステムをクラウドに移す方法", "intent": "企業のシステムをオンプレミスからクラウドへ移行する方法を説明する本"}
