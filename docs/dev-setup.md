@@ -75,7 +75,7 @@ curl -s -X DELETE 'localhost:9200/smoke-test'
 
 ## 書誌の投入
 
-openBD から内容紹介つきの書誌を取得し、index `books` に投入する。取得（`fetch`）と投入（`load`）は別のコマンドで、index の設定を変えたときは `load` だけをやり直せばよい。
+openBD の書誌を全件取得し、index `books` に投入する。内容紹介の有無では絞らない（[ADR-006](adr/006-all-records.md)）。取得（`fetch`）と投入（`load`）は別のコマンドで、index の設定を変えたときは `load` だけをやり直せばよい。
 
 ### 前提
 
@@ -88,7 +88,8 @@ openBD から内容紹介つきの書誌を取得し、index `books` に投入�
 uv run fetch
 ```
 
-- openBD から内容紹介（TextType 03、なければ 02）が 50 文字以上ある書誌を全件取り、`data/books.jsonl` に保存する。約50分かかり、約12万件・約740MBになる（2026-11-27 の実測）
+- openBD に収録されている書誌を全件取り、`data/books.jsonl` に保存する。約195万件・約3.5GB になる（2026-11-30 の実測）。そのうち内容紹介（TextType 03、なければ 02）があるのは約13万件
+- 所要時間は、Mac がスリープしなければ約50分（2026-11-27 の実測。当時も全件を取得してから絞っていたので、取得の量は同じ）。スリープすると、その間は止まる。`caffeinate -i uv run fetch` で流すとアイドルでのスリープを止められる（蓋を閉じたときのスリープは止まらない）
 - 開発で手早く試すときは `uv run fetch --limit 1000` で打ち切る（数十秒）。書誌は `sha256(シード + ISBN)` の小さい順に取るので、シードが同じなら、openBD の収録件数が多少増減しても、ほぼ同じ書誌の集合になる
 - レコードは openBD の JSON を加工せずに1行1件で保存する
 - 途中で失敗しても前の `data/books.jsonl` は残る（一時ファイルの `data/books.jsonl.tmp` に書き、最後に置き換える）。置き換えの直前は、前のファイルと一時ファイルの両方の容量が要る
@@ -103,8 +104,9 @@ uv run fetch
 uv run load
 ```
 
-`books に N 件を投入した` が出る（N は `data/books.jsonl` の行数）。全件で約40秒かかる。
+`books に N 件を投入した` が出る（N は `data/books.jsonl` の行数）。全件で約9分かかり、index は約550MB になる（2026-11-30 の実測）。
 
+- 先に `data/books.jsonl` を全件読んで、投入する文書に変換できることを確かめてから、index を作り直す。入力の不備で既存の index を空にしないため。全件はメモリに載らないので、投入するときにもう一度読む
 - 毎回 index `books` を削除して作り直してから投入する。index の定義は `src/book_search/ingest/books_index.json`
 - `_id` は ISBN。再実行しても件数は増えない
 - 接続先は環境変数 `ES_URL` で変えられる（既定: `http://localhost:9200`）
@@ -118,7 +120,7 @@ curl -s 'localhost:9200/books/_search?pretty' \
   -d '{"query": {"match": {"description": "歴史"}}, "_source": ["isbn", "title"]}'
 ```
 
-`hits.total.value` が 1 以上で、内容紹介に「歴史」を含む書誌が返る。`--limit 1000` で取った 1,000 件は人文・社会科学の学術書に寄るため、技術書のクエリ（`機械学習` など）はヒットしないことがある。
+`hits.total.value` が 1 以上で、内容紹介に「歴史」を含む書誌が返る。`--limit 1000` で取った 1,000 件のうち、内容紹介があるのは1割に満たない（全件では約7%）ので、ヒットが少ないことがある。
 
 ## 検索 API
 

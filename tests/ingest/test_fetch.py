@@ -8,15 +8,10 @@ import pytest
 
 from book_search.ingest import fetch, openbd
 
-DESCRIPTION = "合成した内容紹介。" * 10  # MIN_DESCRIPTION_LENGTH を超える長さ
 
-
-def record(isbn: str, text: str = DESCRIPTION) -> dict:
-    # fetch が読む openBD のレコードのうち、内容紹介の判定に使う部分だけを持つ
-    return {
-        "summary": {"isbn": isbn},
-        "onix": {"CollateralDetail": {"TextContent": [{"TextType": "03", "Text": text}]}},
-    }
+def record(isbn: str) -> dict:
+    # fetch は内容紹介を見ずに保存するので、テストで見分けに使う ISBN だけを持つ
+    return {"summary": {"isbn": isbn}, "onix": {}}
 
 
 def stub_openbd(monkeypatch, records: dict[str, dict | None]) -> None:
@@ -44,14 +39,19 @@ def books(n: int) -> dict[str, dict | None]:
     return {f"978400000{i:04d}": record(f"978400000{i:04d}") for i in range(n)}
 
 
-def test_fetch_saves_all_records_with_description_by_default(monkeypatch, tmp_path):
-    records = books(3) | {"9784999999991": None, "9784999999992": record("9784999999992", "短い")}
+def test_fetch_saves_all_records_regardless_of_description_by_default(monkeypatch, tmp_path):
+    with_description = {
+        "summary": {"isbn": "9784999999993"},
+        "onix": {"CollateralDetail": {"TextContent": [{"TextType": "03", "Text": "合成した内容紹介。"}]}},
+    }
+    records = books(3) | {"9784999999991": None, "9784999999993": with_description}
     stub_openbd(monkeypatch, records)
     out = tmp_path / "books.jsonl"
 
     run_fetch(monkeypatch, out)
 
-    assert isbns_in(out) == set(books(3))
+    # 収録されていない ISBN（None）だけを除き、内容紹介の有無によらず保存する（books は内容紹介の無い書誌）
+    assert isbns_in(out) == set(books(3)) | {"9784999999993"}
 
 
 def test_fetch_stops_at_limit(monkeypatch, tmp_path):

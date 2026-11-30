@@ -25,9 +25,6 @@ REQUEST_TIMEOUT_SECONDS = 60
 MAX_ATTEMPTS = 5
 RETRY_BASE_SECONDS = 2
 
-# これより短い内容紹介の書誌は投入対象にしない
-MIN_DESCRIPTION_LENGTH = 50
-
 # 内容紹介として使う TextType。先頭を優先する（03: 長い内容紹介、02: 短い紹介）
 DESCRIPTION_TEXT_TYPES = ("03", "02")
 
@@ -71,15 +68,14 @@ def fetch_records(isbns: list[str]) -> list[dict | None]:
 
 
 def description(record: dict) -> str | None:
-    """内容紹介を原文のまま返す。TextType 03 を優先し、なければ 02。どちらもなければ None。"""
+    """内容紹介を原文のまま返す。TextType 03 を優先し、なければ 02。どちらもなければ None。
+
+    空白だけの内容紹介は、無いものとして扱う。改変禁止（ADR-002）なので、返す文字列は整形しない。
+    """
     contents = record["onix"].get("CollateralDetail", {}).get("TextContent", [])
     texts = {c["TextType"]: c["Text"] for c in contents}
     for text_type in DESCRIPTION_TEXT_TYPES:
-        if text_type in texts:
-            return texts[text_type]
+        text = texts.get(text_type)
+        if text and text.strip():
+            return text
     return None
-
-
-def has_description(record: dict) -> bool:
-    text = description(record)
-    return text is not None and len(text) >= MIN_DESCRIPTION_LENGTH

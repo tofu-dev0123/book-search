@@ -16,6 +16,10 @@ from elasticsearch import Elasticsearch, helpers
 
 from book_search.ingest import openbd
 
+# ES への1要求の読み取りの上限。クライアントの既定（10秒）では、全件（約195万件）の投入の途中で ES が
+# マージなどで一時的に遅れたときに bulk の要求がタイムアウトした（2026-11-30 の実測）
+REQUEST_TIMEOUT_SECONDS = 60
+
 
 def to_document(record: dict) -> dict:
     summary = record["summary"]
@@ -31,12 +35,10 @@ def to_document(record: dict) -> dict:
 
 
 def read_documents(path: Path) -> Iterator[dict]:
+    """JSONL を1行ずつ読み、投入する文書にして返す。全件をメモリに載せない（全件は約195万件）。"""
     with path.open(encoding="utf-8") as f:
         for line in f:
-            record = json.loads(line)
-            if not openbd.has_description(record):
-                raise ValueError(f"内容紹介のない書誌が含まれている: {record['summary']['isbn']}")
-            yield to_document(record)
+            yield to_document(json.loads(line))
 
 
 def main() -> None:
@@ -45,17 +47,19 @@ def main() -> None:
     parser.add_argument("--index", default="books", help="index 名（既定: books）")
     args = parser.parse_args()
 
-    es = Elasticsearch(os.environ.get("ES_URL", "http://localhost:9200"))
+    es = Elasticsearch(os.environ.get("ES_URL", "http://localhost:9200"), request_timeout=REQUEST_TIMEOUT_SECONDS)
     definition = json.loads(resources.files("book_search.ingest").joinpath("books_index.json").read_text())
 
-    # 入力の不備で既存の index を空にしないよう、削除の前に全件を読み切る
-    documents = list(read_documents(args.input))
+    # 入力の不備で既存の index を空にしないよう、削除の前に全件を一度読み切って変換できることを確かめる。
+    # 全件はメモリに載らないので、ここでは文書を捨て、投入するときにもう一度読む
+    for _ in read_documents(args.input):
+        pass
 
     es.indices.delete(index=args.index, ignore_unavailable=True)
     es.indices.create(index=args.index, settings=definition["settings"], mappings=definition["mappings"])
 
     # _id に ISBN を使い、同じ書誌を重複させない
-    actions = ({"_index": args.index, "_id": doc["isbn"], "_source": doc} for doc in documents)
+    actions = ({"_index": args.index, "_id": doc["isbn"], "_source": doc} for doc in read_documents(args.input))
     helpers.bulk(es, actions)
     es.indices.refresh(index=args.index)
 
