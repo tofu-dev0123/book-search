@@ -37,3 +37,4 @@ Elasticsearch が `127.0.0.1:9200` で起動する。疎通確認と停止の手
 | [002](docs/adr/002-data-source.md) | 書籍データに openBD を使う |
 | [003](docs/adr/003-search-engine.md) | 検索エンジンに Elasticsearch 9.5 を使う（RRF はアプリ側で計算する） |
 | [004](docs/adr/004-japanese-tokenization.md) | 日本語の分割に bigram を使う |
+| [005](docs/adr/005-stages.md) | 段階構成を見直し、生成検索を段階から外す |
