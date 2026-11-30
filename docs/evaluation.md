@@ -28,6 +28,12 @@ TREC 形式に合わせ、クエリと判定（qrels）を分けて持つ。
 
 - 内容紹介の有無で絞らず、収録されている書誌をすべて取った（[ADR-006](adr/006-all-records.md)）
 - `data/books.jsonl` は git の管理外なので、手元でバックアップを取る。失うと同じ集合は作り直せない（openBD の書誌は日々増減する）。約3.5GB あり、`gzip` で約650MB になる
+
+```bash
+gzip -c data/books.jsonl > <バックアップ先>/books.jsonl.gz        # 取る
+gunzip -c <バックアップ先>/books.jsonl.gz > data/books.jsonl      # 戻す。戻したら下のハッシュで確かめる
+```
+
 - 手元のファイルが上の集合のままかは、ISBN 一覧のハッシュで確かめる。次のコマンドの出力が上の値と一致すればよい
 
 ```bash
@@ -55,6 +61,7 @@ python3 -c "import json,hashlib;print(hashlib.sha256('\n'.join(sorted(json.loads
 
 ```bash
 python3 -c "import json,re,collections;c=collections.Counter(re.sub(r'\D','',json.loads(l)['summary'].get('pubdate') or '')[:6] for l in open('data/books.jsonl'));[print(k,c[k]) for k in sorted(c) if k>='202401']"
+```
 
 ## クエリの件数と分け方
 
