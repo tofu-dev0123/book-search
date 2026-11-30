@@ -83,3 +83,32 @@ def test_fetch_records_posts_isbns_with_timeout(monkeypatch, sleeps):
     assert calls[0]["url"] == openbd.GET_URL
     assert calls[0]["data"] == b"isbn=9784000000001%2C9784000000002"
     assert calls[0]["timeout"] == openbd.REQUEST_TIMEOUT_SECONDS
+
+
+def text_content(*contents: tuple[str, str]) -> dict:
+    # description が読むレコードのうち、内容紹介の部分だけを持つ
+    return {"onix": {"CollateralDetail": {"TextContent": [{"TextType": t, "Text": text} for t, text in contents]}}}
+
+
+def test_description_prefers_long_description():
+    assert openbd.description(text_content(("02", "短い紹介"), ("03", "長い内容紹介"))) == "長い内容紹介"
+
+
+def test_description_falls_back_to_short_description():
+    assert openbd.description(text_content(("02", "短い紹介"))) == "短い紹介"
+
+
+def test_description_keeps_short_text_as_is():
+    assert openbd.description(text_content(("03", " 短い "))) == " 短い "
+
+
+@pytest.mark.parametrize(
+    "record",
+    [{"onix": {}}, text_content(("04", "目次")), text_content(("03", "")), text_content(("03", " \n"))],
+)
+def test_description_without_text_is_none(record):
+    assert openbd.description(record) is None
+
+
+def test_description_skips_blank_long_description():
+    assert openbd.description(text_content(("03", "　"), ("02", "短い紹介"))) == "短い紹介"

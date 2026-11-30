@@ -8,7 +8,7 @@ import pytest
 
 from book_search.ingest import fetch, openbd
 
-DESCRIPTION = "合成した内容紹介。" * 10  # MIN_DESCRIPTION_LENGTH を超える長さ
+DESCRIPTION = "合成した内容紹介。"
 
 
 def record(isbn: str, text: str = DESCRIPTION) -> dict:
@@ -44,14 +44,16 @@ def books(n: int) -> dict[str, dict | None]:
     return {f"978400000{i:04d}": record(f"978400000{i:04d}") for i in range(n)}
 
 
-def test_fetch_saves_all_records_with_description_by_default(monkeypatch, tmp_path):
-    records = books(3) | {"9784999999991": None, "9784999999992": record("9784999999992", "短い")}
+def test_fetch_saves_all_records_regardless_of_description_by_default(monkeypatch, tmp_path):
+    without_description = {"summary": {"isbn": "9784999999992"}, "onix": {}}
+    records = books(3) | {"9784999999991": None, "9784999999992": without_description}
     stub_openbd(monkeypatch, records)
     out = tmp_path / "books.jsonl"
 
     run_fetch(monkeypatch, out)
 
-    assert isbns_in(out) == set(books(3))
+    # 収録されていない ISBN（None）だけを除き、内容紹介の無い書誌も保存する
+    assert isbns_in(out) == set(books(3)) | {"9784999999992"}
 
 
 def test_fetch_stops_at_limit(monkeypatch, tmp_path):

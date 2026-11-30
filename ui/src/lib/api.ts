@@ -8,7 +8,8 @@ export type Book = {
   publisher: string
   pubdate: string
   cover: string
-  description: string
+  // 内容紹介の無い書誌が大半なので、null になりうる（ADR-006）
+  description: string | null
 }
 
 export type Hit = Book & { score: number }

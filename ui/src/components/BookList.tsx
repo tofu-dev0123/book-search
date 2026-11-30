@@ -22,7 +22,7 @@ export function BookList({ hits }: { hits: Hit[] }) {
               <div className={styles.meta}>
                 {[hit.author, hit.publisher, formatPubdate(hit.pubdate)].filter(Boolean).join('　')}
               </div>
-              <p className={styles.description}>{hit.description}</p>
+              {hit.description && <p className={styles.description}>{hit.description}</p>}
             </div>
           </Link>
         </li>

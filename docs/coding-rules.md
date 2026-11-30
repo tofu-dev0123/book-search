@@ -59,7 +59,7 @@ Python のコードを書くときのルール。人・Claude Code・レビュ�
 |---|---|---|
 | サブパッケージ・モジュール | 責務を表す短い名詞か動詞。組み込みと紛らわしい名前は避ける | `api`・`search`・`ingest`・`evaluation`（`eval` ではない）/ `app`・`query`・`fetch`・`load`・`openbd` |
 | 関数（処理） | 動詞から始める。変換は `to_<変換先>` | `fetch_records`・`read_documents`・`build_query`・`search`・`to_document` |
-| 関数（値・判定） | 値を返すものは名詞。真偽値は `has_`・`is_` | `description`・`order_key`・`has_description` |
+| 関数（値・判定） | 値を返すものは名詞。真偽値は `has_`・`is_` | `description`・`order_key`・`is_retryable` |
 | 例外を作って返す関数 | その状態を表す名前 | `unavailable`（503 の `HTTPException`）・`not_found`（`NotFoundError`） |
 | API のエンドポイントの関数 | パスと同じ名前 | `search`（`/search`）・`healthz`（`/healthz`） |
 | CLI の入り口 | `main` | `ingest/fetch.py`・`ingest/load.py` の `main` |

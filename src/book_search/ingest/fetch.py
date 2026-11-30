@@ -1,4 +1,6 @@
-"""openBD から内容紹介つきの書誌を取得し、JSONL に保存する。
+"""openBD から書誌を取得し、JSONL に保存する。
+
+内容紹介の有無で絞らず、収録されている書誌をすべて保存する（ADR-006）。
 
 既定では全件を取る。公開後は利用条件（キャッシュは変更を早く反映する・削除要請に従う）を守るため全件を定期的に
 取り直す前提で、openBD には差分を取る API が無い。`--limit` は開発用に途中で打ち切るためのもの。
@@ -69,7 +71,7 @@ def main() -> None:
                 batch = isbns[start : start + openbd.GET_BATCH_SIZE]
                 requested += len(batch)
                 for record in openbd.fetch_records(batch):
-                    if record is None or not openbd.has_description(record):
+                    if record is None:
                         continue
                     # 加工せずに保存する。index 用のフィールドへの変換は load で行う
                     f.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -80,7 +82,7 @@ def main() -> None:
                 if saved == args.limit:
                     break
         if args.limit is not None and saved < args.limit:
-            sys.exit(f"内容紹介つきの書誌が {args.limit} 件に届かなかった（{saved} 件）")
+            sys.exit(f"書誌が {args.limit} 件に届かなかった（{saved} 件）")
         # --limit は件数を自分で決めているので、前回と比べない
         if args.limit is None and args.out.exists():
             previous = count_lines(args.out)
