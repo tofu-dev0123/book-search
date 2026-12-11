@@ -1,5 +1,5 @@
 {
-  "source": "conventions@84b3d7c",
+  "source": "conventions@04c07b6",
   "target": "book-search",
   "profiles": [
     "flow-main",
@@ -14,9 +14,9 @@
     ".claude/hooks/protect-branch.sh": "sha256:4c306fbbc5328bcd541dc98b9cb4f94cac823cf7c290dbddacc2ca35e0da296d",
     ".claude/hooks/run-format.sh": "sha256:28210a8f4aac9709bb2205fc4e0b7629b9fdf4e09d4c2274eb44c68ba7090eef",
     ".claude/hooks/sync-check.sh": "sha256:0ef6cfc75465e96a3a1694558e2538eecacd69e3e2f332608d4ac760b853da4f",
-    ".claude/rules/shared/branch-flow.md": "sha256:d91ec12fecf6df2391d31d78a1417f12c72104ecbe8e68f4ac35b2f888d3b9ec",
+    ".claude/rules/shared/branch-flow.md": "sha256:a6da8f64dd366d439de33ae1154e09c2f4b950fbcc04deab930e196943fc7578",
     ".claude/rules/shared/common.md": "sha256:9afe6e3b150d6ee0edbe9f03c25755193118a93573196f1e4a47cc539f5dc249",
-    ".claude/rules/shared/issue-driven.md": "sha256:0aa4e399ea16855be172e809289707581a3692e060f6b2acc2a736c614b01087",
+    ".claude/rules/shared/issue-driven.md": "sha256:4abf3d41eeec49e8756faee72e0a5c1db6bbe9cb6223b199beba8363c13646c5",
     ".claude/settings.json": "sha256:8d9ba0608db5c1c16f177f4a684f430c5f7a4a541dba335b0f0b24d358dbe9e0",
     ".claude/skills/bugfix/SKILL.md": "sha256:38f875fad824556a99b50dfb4111ebfeea6f643ba625120c1500ff03ac40521a",
     ".claude/skills/feature/SKILL.md": "sha256:5bf83426150a45d7475a7b1b7d507c4a32e6576ad10175f6083ea8bd4715ca35",

@@ -25,6 +25,7 @@ Issue には次のうち**ちょうど1つ**を付ける。付いていない Is
 - ブランチを切る元と PR の宛先は `branch-flow.md` に従う
 - コミットは `<type>: 日本語の要約`。1つの Issue の中でも、変更の性質に合わせて type を選んでよい（例：`feature` の Issue で設計書だけ直すコミットは `docs:`）
 - PR の本文に `Closes #N` を書き、マージで Issue を閉じる
+- 例外：conventions の bot が出す配布の PR（ブランチ `chore/conventions-sync`）は Issue を持たない。差分を確かめてマージする
 
 ## Issue の書き方
 
