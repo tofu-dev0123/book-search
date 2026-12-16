@@ -39,3 +39,4 @@ Elasticsearch が `127.0.0.1:9200` で起動する。疎通確認と停止の手
 | [004](docs/adr/004-japanese-tokenization.md) | 日本語の分割に bigram を使う |
 | [005](docs/adr/005-stages.md) | 段階構成を見直し、生成検索を段階から外す |
 | [006](docs/adr/006-all-records.md) | 内容紹介の有無で絞らず、openBD の全件を投入する |
+| [007](docs/adr/007-llm-judging.md) | openBD の書誌を LLM に送り、評価セットの関連度を判定させる |
