@@ -3,6 +3,8 @@
 API に依存しない関数として持ち、評価スクリプトからも直接呼べるようにする。
 """
 
+from collections.abc import Callable
+
 from elasticsearch import Elasticsearch, NotFoundError
 
 INDEX = "books"
@@ -19,8 +21,28 @@ def build_query(q: str) -> dict:
     return {"multi_match": {"query": q, "fields": SEARCH_FIELDS}}
 
 
-def search(client: Elasticsearch, q: str, size: int, from_: int, index: str = INDEX) -> dict:
-    res = client.search(index=index, query=build_query(q), size=size, from_=from_, source=SOURCE_FIELDS)
+# 評価セットのプールを集めるときだけ使うクエリ（docs/evaluation.md の「プールの作り方」）。
+# 今の検索と並び方の違う書籍を拾うためのもので、API が使う build_query は変えない
+WEIGHTED_FIELDS = ["title^3", "author^2", "publisher", "description"]
+
+
+def build_weighted_query(q: str) -> dict:
+    return {"multi_match": {"query": q, "fields": WEIGHTED_FIELDS}}
+
+
+def build_most_fields_query(q: str) -> dict:
+    return {"multi_match": {"query": q, "fields": SEARCH_FIELDS, "type": "most_fields"}}
+
+
+def search(
+    client: Elasticsearch,
+    q: str,
+    size: int,
+    from_: int,
+    index: str = INDEX,
+    build: Callable[[str], dict] = build_query,
+) -> dict:
+    res = client.search(index=index, query=build(q), size=size, from_=from_, source=SOURCE_FIELDS)
     return {
         "total": res["hits"]["total"]["value"],
         "took_ms": res["took"],

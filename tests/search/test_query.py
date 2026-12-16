@@ -15,6 +15,13 @@ def test_build_query_searches_all_fields():
     assert query.build_query("歴史") == {"multi_match": {"query": "歴史", "fields": query.SEARCH_FIELDS}}
 
 
+def test_pool_queries_weight_fields_or_use_most_fields():
+    assert query.build_weighted_query("歴史") == {"multi_match": {"query": "歴史", "fields": query.WEIGHTED_FIELDS}}
+    assert query.build_most_fields_query("歴史") == {
+        "multi_match": {"query": "歴史", "fields": query.SEARCH_FIELDS, "type": "most_fields"}
+    }
+
+
 def record(isbn: str, title: str, text: str | None) -> dict:
     # load が読む openBD のレコードのうち、投入に使う部分だけを持つ。text が None なら内容紹介の無い書誌
     collateral = {} if text is None else {"CollateralDetail": {"TextContent": [{"TextType": "03", "Text": text}]}}
@@ -68,6 +75,14 @@ def test_get_book_returns_book(es):
 
     assert book["title"] == "機械学習入門"
     assert set(book) == set(query.SOURCE_FIELDS)
+
+
+@pytest.mark.es
+@pytest.mark.parametrize("build", [query.build_weighted_query, query.build_most_fields_query])
+def test_search_with_pool_query_returns_matching_books(es, build):
+    res = query.search(es, "機械学習", size=10, from_=0, index=TEST_INDEX, build=build)
+
+    assert [hit["isbn"] for hit in res["hits"]] == ["9780000000002"]
 
 
 @pytest.mark.es
