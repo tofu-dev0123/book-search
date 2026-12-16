@@ -23,8 +23,11 @@ PAIRS_TOTAL = 100
 SEED = 59
 MIN_PAIRS_PER_QUERY = 2
 
-COLUMNS = ["no", "id", "isbn", "intent", "title", "author", "publisher", "pubdate", "description", "score"]
+BOOK_COLUMNS = ["title", "author", "publisher", "pubdate", "description"]
+COLUMNS = ["no", "id", "isbn", "intent", *BOOK_COLUMNS, "score"]
 SCORES = {"0", "1", "2", "3"}
+# 表計算ソフトが式として読む先頭の文字（CSV インジェクション）
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def sample_pairs(pool: list[tuple[str, str]], seed: int = SEED) -> list[tuple[str, str]]:
@@ -46,6 +49,12 @@ def sample_pairs(pool: list[tuple[str, str]], seed: int = SEED) -> list[tuple[st
     return pairs
 
 
+def to_cell(value: str | None) -> str:
+    """書誌の文字列を CSV のセルにする。= などで始まる値は、表計算ソフトが式として実行しないよう ' を前に付ける。"""
+    text = value or ""
+    return f"'{text}" if text.startswith(FORMULA_PREFIXES) else text
+
+
 def to_rows(pairs: list[tuple[str, str]], queries: dict[str, dict], books: dict[str, dict]) -> list[dict]:
     """CSV の行。LLM の点数は入れない（人が見ずに判定するため）。"""
     return [
@@ -53,9 +62,8 @@ def to_rows(pairs: list[tuple[str, str]], queries: dict[str, dict], books: dict[
             "no": no,
             "id": qid,
             "isbn": isbn,
-            "intent": queries[qid]["intent"],
-            **{field: books[isbn].get(field) or "" for field in ["title", "author", "publisher", "pubdate"]},
-            "description": books[isbn].get("description") or "",
+            "intent": to_cell(queries[qid]["intent"]),
+            **{field: to_cell(books[isbn].get(field)) for field in BOOK_COLUMNS},
             "score": "",
         }
         for no, (qid, isbn) in enumerate(pairs, start=1)
@@ -111,6 +119,8 @@ def export(path: Path) -> None:
 
 
 def import_scores(path: Path) -> None:
+    if not evalset.QRELS_PATH.exists():
+        sys.exit(f"LLM の判定（{evalset.QRELS_PATH}）が無い。先に `uv run judge collect` で集める")
     pairs = sample_pairs(evalset.read_pool())
     try:
         human = read_scores(path, pairs)

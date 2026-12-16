@@ -91,3 +91,10 @@ def test_read_scores_matches_rows_by_number_even_if_isbn_is_mangled(tmp_path):
     human.write_csv(path, rows)
 
     assert human.read_scores(path, pairs) == dict.fromkeys(pairs, 2)
+
+
+@pytest.mark.parametrize(
+    ("value", "cell"), [("=1+1", "'=1+1"), ("-合成", "'-合成"), ("@合成", "'@合成"), ("合成=1", "合成=1"), (None, "")]
+)
+def test_to_cell_escapes_values_read_as_formula(value, cell):
+    assert human.to_cell(value) == cell

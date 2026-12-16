@@ -279,6 +279,7 @@ uv run judge collect    # 終わったら結果を集める
 
 - `submit` は、`docs/evaluation.md` の「判定の基準」の節を指示文にして、1組1リクエストで送る。送ったバッチの ID は `data/judge-batch.json` に控える
 - バッチは多くが1時間以内に終わる（最大24時間）。`collect` は、終わっていなければ進み具合を出して止まる
+- 前のバッチを `collect` で集めるまで、次の `submit` は止まる（控えたバッチの ID を上書きしないため）。集めずに送り直すときは `--force` を付ける。同じバッチを2回集めることはできない
 - `collect` は次を書き出す
   - `eval/qrels.tsv`: 判定
   - `eval/judge.json`: モデルの ID・指示文・実行日・バッチの ID・トークンの数

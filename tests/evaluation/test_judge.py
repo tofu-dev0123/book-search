@@ -98,3 +98,20 @@ def test_extract_criteria_reads_criteria_section_from_design_doc():
 
     assert "| 3 | 意図にまさに合う |" in criteria
     assert "ESCI" not in criteria
+
+
+def test_add_batch_adds_batch_id_and_usage():
+    meta = {"batches": ["b1"], "usage": {"input_tokens": 10, "output_tokens": 5}}
+
+    added = judge.add_batch(meta, "b2", {"input_tokens": 1, "output_tokens": 2})
+
+    assert added["batches"] == ["b1", "b2"]
+    assert added["usage"] == {"input_tokens": 11, "output_tokens": 7}
+
+
+def test_add_batch_rejects_already_collected_batch():
+    # 同じバッチを2回集めても、費用の実績（トークンの数）が2倍にならないようにする
+    meta = {"batches": ["b1"], "usage": {"input_tokens": 10}}
+
+    with pytest.raises(ValueError):
+        judge.add_batch(meta, "b1", {"input_tokens": 10})

@@ -133,7 +133,32 @@ def read_books(client: Elasticsearch, isbns: set[str]) -> dict[str, dict]:
     return books
 
 
-def submit(client: anthropic.Anthropic, missing: bool) -> None:
+def add_batch(meta: dict, batch_id: str, usage: dict[str, int]) -> dict:
+    """判定の記録に、集めたバッチとそのトークンの数を足す。同じバッチを2回数えない（費用の実績の元になるため）。"""
+    if batch_id in meta["batches"]:
+        raise ValueError(f"バッチ {batch_id} はすでに集めた")
+    return {
+        **meta,
+        "batches": [*meta["batches"], batch_id],
+        "usage": {key: meta["usage"].get(key, 0) + value for key, value in usage.items()},
+    }
+
+
+def read_sent() -> dict | None:
+    return json.loads(BATCH_PATH.read_text(encoding="utf-8")) if BATCH_PATH.exists() else None
+
+
+def write_sent(sent: dict) -> None:
+    BATCH_PATH.write_text(json.dumps(sent, ensure_ascii=False), encoding="utf-8")
+
+
+def submit(client: anthropic.Anthropic, missing: bool, force: bool) -> None:
+    sent = read_sent()
+    if sent is not None and not sent.get("collected") and not force:
+        # 上書きすると前のバッチの ID が失われ、費用をかけた結果を集められなくなる
+        sys.exit(
+            f"前のバッチ {sent['batch_id']} をまだ集めていない。`uv run judge collect` で集めるか、--force を付ける"
+        )
     system = to_system(extract_criteria(CRITERIA_PATH.read_text(encoding="utf-8")))
     pairs = evalset.read_pool()
     if missing:
@@ -152,18 +177,17 @@ def submit(client: anthropic.Anthropic, missing: bool) -> None:
     requests = [build_request(system, queries[qid], books[isbn]) for qid, isbn in pairs]
 
     batch = client.messages.batches.create(requests=requests)
-    BATCH_PATH.write_text(
-        json.dumps(
-            {"batch_id": batch.id, "missing": missing, "prompt": system, "created": datetime.date.today().isoformat()},
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
+    created = datetime.date.today().isoformat()
+    write_sent({"batch_id": batch.id, "missing": missing, "prompt": system, "created": created, "collected": False})
     print(f"{len(requests)} 組を送った（バッチ {batch.id}）。終わったら `uv run judge collect` で結果を集める")
 
 
 def collect(client: anthropic.Anthropic) -> None:
-    sent = json.loads(BATCH_PATH.read_text(encoding="utf-8"))
+    sent = read_sent()
+    if sent is None:
+        sys.exit("送ったバッチが無い。先に `uv run judge submit` を流す")
+    if sent.get("collected"):
+        sys.exit(f"バッチ {sent['batch_id']} はすでに集めた")
     batch = client.messages.batches.retrieve(sent["batch_id"])
     if batch.processing_status != "ended":
         counts = batch.request_counts
@@ -199,10 +223,13 @@ def collect(client: anthropic.Anthropic) -> None:
     )
     if meta is None:
         meta = {"model": MODEL, "prompt": sent["prompt"], "created": sent["created"], "batches": [], "usage": {}}
-    meta["batches"].append(sent["batch_id"])
-    meta["usage"] = {key: meta["usage"].get(key, 0) + value for key, value in usage.items()}
+    try:
+        meta = add_batch(meta, sent["batch_id"], usage)
+    except ValueError as e:
+        sys.exit(str(e))
     meta["judged"] = len(scores)
     META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_sent({**sent, "collected": True})
 
     pool = evalset.read_pool()
     unjudged = [pair for pair in pool if pair not in scores]
@@ -220,6 +247,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     submit_parser = commands.add_parser("submit", help="プールの組を Batch API に送る")
     submit_parser.add_argument("--missing", action="store_true", help="eval/qrels.tsv に判定の無い組だけを送る")
+    submit_parser.add_argument("--force", action="store_true", help="前のバッチを集めていなくても送る")
     commands.add_parser("collect", help="終わったバッチの結果を集め、eval/qrels.tsv に書き出す")
     args = parser.parse_args()
 
@@ -227,6 +255,6 @@ def main() -> None:
     load_dotenv(evalset.DOTENV_PATH)
     client = anthropic.Anthropic()
     if args.command == "submit":
-        submit(client, args.missing)
+        submit(client, args.missing, args.force)
     else:
         collect(client)
