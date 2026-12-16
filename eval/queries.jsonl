@@ -1,13 +1,13 @@
-{"id": "q01", "split": "test", "type": "title", "query": "幸せを科学する", "intent": "書籍『幸せを科学する 心理学からわかったこと』そのもの", "target_isbn": ""}
-{"id": "q02", "split": "dev", "type": "title", "query": "殴り合いの文化史", "intent": "書籍『殴り合いの文化史』そのもの", "target_isbn": ""}
-{"id": "q03", "split": "test", "type": "title", "query": "フーリエ解析学の序章", "intent": "書籍『フーリエ解析学の序章』そのもの", "target_isbn": ""}
-{"id": "q04", "split": "dev", "type": "title", "query": "N5 直前対策ドリル", "intent": "書籍『日本語能力試験 N5直前対策ドリル＆模試』そのもの", "target_isbn": ""}
-{"id": "q05", "split": "dev", "type": "title", "query": "サルはさよならを言わない", "intent": "書籍『サルはさよならを言わない』そのもの", "target_isbn": ""}
-{"id": "q06", "split": "dev", "type": "title", "query": "英語バカのすすめ", "intent": "書籍『英語バカのすすめ』そのもの", "target_isbn": ""}
-{"id": "q07", "split": "dev", "type": "author", "query": "若松英輔", "intent": "若松英輔が著者の本（共著を含む）", "target_isbn": ""}
-{"id": "q08", "split": "test", "type": "author", "query": "立川談志", "intent": "立川談志が著者の本", "target_isbn": ""}
-{"id": "q09", "split": "dev", "type": "author", "query": "Robert Harris", "intent": "作家 Robert Harris が著者の本", "target_isbn": ""}
-{"id": "q10", "split": "dev", "type": "author", "query": "パトナム", "intent": "哲学者 H. パトナムが著者の本（翻訳を含む）", "target_isbn": ""}
+{"id": "q01", "split": "test", "type": "title", "query": "幸せを科学する", "intent": "書籍『幸せを科学する 心理学からわかったこと』そのもの", "target_isbn": "9784788511545"}
+{"id": "q02", "split": "dev", "type": "title", "query": "殴り合いの文化史", "intent": "書籍『殴り合いの文化史』そのもの", "target_isbn": "9784865282238"}
+{"id": "q03", "split": "test", "type": "title", "query": "フーリエ解析学の序章", "intent": "書籍『フーリエ解析学の序章』そのもの", "target_isbn": "9784903342498"}
+{"id": "q04", "split": "dev", "type": "title", "query": "N5 直前対策ドリル", "intent": "書籍『日本語能力試験 N5直前対策ドリル＆模試』そのもの", "target_isbn": "9784863924864"}
+{"id": "q05", "split": "dev", "type": "title", "query": "サルはさよならを言わない", "intent": "書籍『サルはさよならを言わない』そのもの", "target_isbn": "9784911052020"}
+{"id": "q06", "split": "dev", "type": "title", "query": "英語バカのすすめ", "intent": "書籍『英語バカのすすめ』そのもの", "target_isbn": "9784480683731"}
+{"id": "q07", "split": "dev", "type": "author", "query": "若松英輔", "intent": "若松英輔が著者の本（共著を含む）", "target_isbn": "9784750519289"}
+{"id": "q08", "split": "test", "type": "author", "query": "立川談志", "intent": "立川談志が著者の本", "target_isbn": "9784801937789"}
+{"id": "q09", "split": "dev", "type": "author", "query": "Robert Harris", "intent": "小説家 Robert Harris（1957年生）が著者の本", "target_isbn": "9784062764438"}
+{"id": "q10", "split": "dev", "type": "author", "query": "パトナム", "intent": "哲学者 H. パトナムが著者の本（翻訳を含む）", "target_isbn": "9784588009976"}
 {"id": "q11", "split": "dev", "type": "topic", "query": "社会心理学 入門", "intent": "社会心理学を初めて学ぶ人向けの入門書・教科書"}
 {"id": "q12", "split": "dev", "type": "topic", "query": "簿記 過去問", "intent": "簿記検定の過去問題集。級は問わない"}
 {"id": "q13", "split": "dev", "type": "topic", "query": "日本語能力試験 対策", "intent": "日本語能力試験（JLPT）の対策書。級は問わない"}
@@ -28,9 +28,9 @@
 {"id": "q28", "split": "dev", "type": "weakness", "query": "京都", "intent": "京都（土地・歴史・観光）を扱った本"}
 {"id": "q29", "split": "test", "type": "weakness", "query": "国語", "intent": "日本の学校教育の国語科の本（教科書・問題集・指導法）"}
 {"id": "q30", "split": "dev", "type": "weakness", "query": "愛", "intent": "愛をテーマにした本（恋愛・家族愛など）"}
-{"id": "q31", "split": "test", "type": "title", "query": "C言語プログラミングレッスン", "intent": "書籍『C言語プログラミングレッスン 文法編』そのもの", "target_isbn": ""}
-{"id": "q32", "split": "dev", "type": "title", "query": "作って学べる Unity本格入門", "intent": "書籍『作って学べる Unity本格入門』そのもの", "target_isbn": ""}
-{"id": "q33", "split": "dev", "type": "author", "query": "掌田津耶乃", "intent": "掌田津耶乃が著者の本", "target_isbn": ""}
+{"id": "q31", "split": "test", "type": "title", "query": "C言語プログラミングレッスン", "intent": "書籍『C言語プログラミングレッスン 文法編』そのもの", "target_isbn": "9784797336795"}
+{"id": "q32", "split": "dev", "type": "title", "query": "作って学べる Unity本格入門", "intent": "書籍『作って学べる Unity本格入門』そのもの", "target_isbn": "9784297145149"}
+{"id": "q33", "split": "dev", "type": "author", "query": "掌田津耶乃", "intent": "掌田津耶乃が著者の本", "target_isbn": "9784899775652"}
 {"id": "q34", "split": "dev", "type": "topic", "query": "Python 入門", "intent": "プログラミング言語 Python を初めて学ぶ人向けの入門書"}
 {"id": "q35", "split": "dev", "type": "topic", "query": "生成AI 活用", "intent": "生成AI（ChatGPT など）を仕事や生活で活用する方法を説明する本"}
 {"id": "q36", "split": "test", "type": "topic", "query": "新NISA 入門", "intent": "2024年に始まった新しい NISA 制度で投資を始める人向けの入門書"}
