@@ -215,6 +215,43 @@ npm run brand:build
 
 Prettier・ESLint・型チェック・Vitest・ビルドの実行方法と、テストの置き場所と方針は [実装ルール（UI）](coding-rules-ui.md) にある。
 
+## 評価セットのプールを作る
+
+評価セットのクエリごとに、判定する書籍の候補（プール）を集める。手順と決まりは [評価セット](evaluation.md) の「プールの作り方」にある。
+
+### 前提
+
+- 全件の書誌が `data/books.jsonl` にあり、index `books` に投入してある（上の「書誌の投入」）
+- 型 D の言い換えを作るときだけ、Anthropic の API キーが要る。リポジトリの直下に `.env` を作り、`.env.example` と同じ形で環境変数 `ANTHROPIC_API_KEY` にキーを書く。`.env` は git の管理外
+
+### 型 D の言い換えを作る
+
+```bash
+uv run --env-file .env paraphrase
+```
+
+- 型 D のクエリごとに、Claude Opus 5.5 で言い換えを3つ作り、`eval/paraphrases.jsonl` に書き出す。送るのはクエリと意図の文だけ（[ADR-007](adr/007-llm-judging.md)）
+- 言い換えは画面にも出る。意図から外れたものが無いかを人が読んで確かめてからコミットする
+
+### 型 A・B の狙った本の候補を出す
+
+```bash
+uv run find-targets
+```
+
+- `data/books.jsonl` を書名・著者名で照合し、クエリごとに候補を新しい順に出す（最大20件）。約1分かかる
+- どれを `target_isbn` にするかは人が決め、`eval/queries.jsonl` に書く
+
+### プールを作る
+
+```bash
+uv run build-pool
+```
+
+- 検索と、書誌のファイルとの照合（狙った本の別の版）で候補を集め、`eval/pool.tsv` に書き出す。約3分かかる
+- クエリごとの件数と、全体の組の数が出る
+- 接続先は環境変数 `ES_URL` で変えられる（既定: `http://localhost:9200`）
+
 ## 整形・lint・テスト
 
 ruff（整形・lint）と pytest の実行方法、テストの置き場所と方針は [実装ルール](coding-rules.md) にある。
