@@ -94,7 +94,15 @@ def test_read_scores_matches_rows_by_number_even_if_isbn_is_mangled(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("value", "cell"), [("=1+1", "'=1+1"), ("-合成", "'-合成"), ("@合成", "'@合成"), ("合成=1", "合成=1"), (None, "")]
+    ("value", "cell"),
+    [
+        ("=1+1", "'=1+1"),
+        ("-合成", "'-合成"),
+        ("@合成", "'@合成"),
+        ("合成=1", "合成=1"),
+        ("一行目\n二行目\r\n三行目", "一行目 二行目 三行目"),
+        (None, ""),
+    ],
 )
-def test_to_cell_escapes_values_read_as_formula(value, cell):
+def test_to_cell_escapes_formula_and_joins_lines(value, cell):
     assert human.to_cell(value) == cell

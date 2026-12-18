@@ -50,8 +50,12 @@ def sample_pairs(pool: list[tuple[str, str]], seed: int = SEED) -> list[tuple[st
 
 
 def to_cell(value: str | None) -> str:
-    """書誌の文字列を CSV のセルにする。= などで始まる値は、表計算ソフトが式として実行しないよう ' を前に付ける。"""
-    text = value or ""
+    """書誌の文字列を CSV のセルにする。
+
+    改行は空白にする。セルの中の改行で、表計算ソフトによっては行が崩れるため。
+    = などで始まる値は、表計算ソフトが式として実行しないよう ' を前に付ける。
+    """
+    text = " ".join((value or "").splitlines())
     return f"'{text}" if text.startswith(FORMULA_PREFIXES) else text
 
 
