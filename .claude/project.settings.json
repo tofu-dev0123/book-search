@@ -2,7 +2,9 @@
   "permissions": {
     "deny": [
       "Read(**/.env.local)",
-      "Edit(**/.env.local)"
+      "Edit(**/.env.local)",
+      "Bash(uv run paraphrase:*)",
+      "Bash(uv run judge:*)"
     ]
   },
   "hooks": {

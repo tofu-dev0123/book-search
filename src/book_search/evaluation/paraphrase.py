@@ -10,6 +10,7 @@ import datetime
 from pathlib import Path
 
 import anthropic
+from dotenv import load_dotenv
 from pydantic import BaseModel
 
 from book_search.evaluation import evalset
@@ -76,7 +77,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # API キーは環境変数 ANTHROPIC_API_KEY で受ける（`uv run --env-file .env paraphrase`）
+    # API キー（ANTHROPIC_API_KEY）はリポジトリ直下のファイルから読む。すでに環境変数にあれば、そちらを使う
+    load_dotenv(evalset.DOTENV_PATH)
     client = anthropic.Anthropic()
     created = datetime.date.today().isoformat()
     rows = []

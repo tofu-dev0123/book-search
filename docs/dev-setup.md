@@ -222,12 +222,21 @@ Prettier・ESLint・型チェック・Vitest・ビルドの実行方法と、テ
 ### 前提
 
 - 全件の書誌が `data/books.jsonl` にあり、index `books` に投入してある（上の「書誌の投入」）
-- 型 D の言い換えを作るときだけ、Anthropic の API キーが要る。リポジトリの直下に `.env` を作り、`.env.example` と同じ形で環境変数 `ANTHROPIC_API_KEY` にキーを書く。`.env` は git の管理外
+- 型 D の言い換えを作るときだけ、Anthropic の API キーが要る（下の「API キーを置く」）
+
+### API キーを置く
+
+Anthropic の API を呼ぶコマンド（`paraphrase`・`judge`）は、API キーを使う。
+
+- リポジトリの直下に `.env` を作り、`.env.example` と同じ形で `ANTHROPIC_API_KEY` にキーを書く。`.env` は git の管理外
+- コマンドは、起動したときに `.env` を読む。すでに環境変数 `ANTHROPIC_API_KEY` があれば、そちらを使う
+- Claude Code は、許可の設定（`.claude/project.settings.json` の `permissions.deny`）で、これらのコマンドを流せない。費用がかかるので、人が流す。Claude Code のセッションの中で流すときは、`! uv run paraphrase` のように先頭に `!` を付けて打つ（出力が会話に残る）
+- Console で、ワークスペースに利用額の上限をかけておくとよい
 
 ### 型 D の言い換えを作る
 
 ```bash
-uv run --env-file .env paraphrase
+uv run paraphrase
 ```
 
 - 型 D のクエリごとに、Claude Opus 5.5 で言い換えを3つ作り、`eval/paraphrases.jsonl` に書き出す。送るのはクエリと意図の文だけ（[ADR-007](adr/007-llm-judging.md)）
@@ -251,6 +260,44 @@ uv run build-pool
 - 検索と、書誌のファイルとの照合（狙った本の別の版）で候補を集め、`eval/pool.tsv` に書き出す。約3分かかる
 - クエリごとの件数と、全体の組の数が出る
 - 接続先は環境変数 `ES_URL` で変えられる（既定: `http://localhost:9200`）
+
+## 評価セットを判定する
+
+プールの組を LLM で判定して `eval/qrels.tsv` を作り、人の判定との一致を確かめる。決まりは [評価セット](evaluation.md) の「判定の方法」にある。
+
+### 前提
+
+- プール（`eval/pool.tsv`）があり、index `books` に評価用のコーパスを投入してある。判定に渡す書誌は ES から取る
+- LLM の判定には API キーが要る（上の「API キーを置く」）
+
+### LLM で判定する
+
+```bash
+uv run judge submit     # プールの全組を Batch API に送る（費用は約$10）
+uv run judge collect    # 終わったら結果を集める
+```
+
+- `submit` は、`docs/evaluation.md` の「判定の基準」の節を指示文にして、1組1リクエストで送る。送ったバッチの ID は `data/judge-batch.json` に控える
+- バッチは多くが1時間以内に終わる（最大24時間）。`collect` は、終わっていなければ進み具合を出して止まる
+- 前のバッチを `collect` で集めるまで、次の `submit` は止まる（控えたバッチの ID を上書きしないため）。集めずに送り直すときは `--force` を付ける。同じバッチを2回集めることはできない
+- `collect` は次を書き出す
+  - `eval/qrels.tsv`: 判定
+  - `eval/judge.json`: モデルの ID・指示文・実行日・バッチの ID・トークンの数
+  - `data/judge-reasons.jsonl`: 判定の理由（書誌の文を引くことがあるので git の管理外）
+- 判定できなかった組があれば一覧が出る。`uv run judge submit --missing` で、判定の無い組だけを送り直す（指示文が前回と同じときだけ）
+- 指示文（「判定の基準」の節）を直したら、`--missing` を付けずに全組を判定し直す
+
+### 人が判定する
+
+```bash
+uv run human-judge export    # 判定する組を選び、data/human-judgments.csv に書き出す
+uv run human-judge import    # 点数を埋めた CSV を読み戻し、κ を出す
+```
+
+- `export` は、クエリごとに2〜3組（合計100組）を、決まったシードで選ぶ。何度流しても同じ組になる
+- CSV を表計算ソフトで開き、`score` の列に 0〜3 を埋めて、CSV のまま保存する。LLM の点数は CSV に入らない
+- 行は `no` の列で組に対応させる。並べ替えたり ISBN の表示が変わったりしても、`no` と `id` の列を消さなければよい
+- `import` は、人の点数を `eval/human-qrels.tsv` に書き出し、LLM との線形の重み付き κ と、点数のずれた組を出す。LLM の判定（`eval/qrels.tsv`）が先に要る
 
 ## 整形・lint・テスト
 
