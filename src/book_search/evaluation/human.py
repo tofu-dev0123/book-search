@@ -55,7 +55,8 @@ def to_cell(value: str | None) -> str:
     改行は空白にする。セルの中の改行で、表計算ソフトによっては行が崩れるため。
     = などで始まる値は、表計算ソフトが式として実行しないよう ' を前に付ける。
     """
-    text = " ".join((value or "").splitlines())
+    # 前後の空白を落としてから先頭を見る。改行で始まる値が、空白で始まって式の判定をすり抜けないようにするため
+    text = " ".join((value or "").splitlines()).strip()
     return f"'{text}" if text.startswith(FORMULA_PREFIXES) else text
 
 

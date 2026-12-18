@@ -101,6 +101,8 @@ def test_read_scores_matches_rows_by_number_even_if_isbn_is_mangled(tmp_path):
         ("@合成", "'@合成"),
         ("合成=1", "合成=1"),
         ("一行目\n二行目\r\n三行目", "一行目 二行目 三行目"),
+        ("\n=1+1", "'=1+1"),
+        (" @合成", "'@合成"),
         (None, ""),
     ],
 )
