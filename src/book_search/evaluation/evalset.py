@@ -13,6 +13,8 @@ PARAPHRASES_PATH = Path("eval/paraphrases.jsonl")
 POOL_PATH = Path("eval/pool.tsv")
 QRELS_PATH = Path("eval/qrels.tsv")
 HUMAN_QRELS_PATH = Path("eval/human-qrels.tsv")
+# 構成ごとの検索結果（TREC の run 形式）。判定を足したときに、過去の構成の nDCG を計算し直すために残す
+RUNS_DIR = Path("eval/runs")
 BOOKS_PATH = Path("data/books.jsonl")
 # API キーを書くファイル（git の管理外）。API を呼ぶ CLI の入口だけが読む
 DOTENV_PATH = Path(".env")
@@ -49,4 +51,27 @@ def read_qrels(path: Path) -> dict[tuple[str, str], int]:
 def write_qrels(path: Path, scores: dict[tuple[str, str], int]) -> None:
     """TREC 形式（id・0・ISBN・点数）で、id・ISBN の順に書き出す。"""
     lines = [f"{qid}\t0\t{isbn}\t{scores[qid, isbn]}\n" for qid, isbn in sorted(scores)]
+    path.write_text("".join(lines), encoding="utf-8")
+
+
+def read_run(path: Path) -> dict[str, list[str]]:
+    """TREC の run 形式を、クエリの id から上位順の ISBN への対応にして返す。並びは順位の列で決める。"""
+    ranked: dict[str, list[tuple[int, str]]] = {}
+    with path.open(encoding="utf-8") as f:
+        for qid, _, isbn, rank, _, _ in (line.split() for line in f if line.strip()):
+            ranked.setdefault(qid, []).append((int(rank), isbn))
+    return {qid: [isbn for _, isbn in sorted(pairs)] for qid, pairs in ranked.items()}
+
+
+def write_run(path: Path, run: dict[str, list[tuple[str, float]]], name: str) -> None:
+    """TREC の run 形式（id・Q0・ISBN・順位・スコア・構成の名前）で、id の順に書き出す。
+
+    run はクエリの id から、上位順の (ISBN, スコア) への対応。
+    """
+    lines = [
+        f"{qid}\tQ0\t{isbn}\t{rank}\t{score}\t{name}\n"
+        for qid in sorted(run)
+        for rank, (isbn, score) in enumerate(run[qid], start=1)
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(lines), encoding="utf-8")
