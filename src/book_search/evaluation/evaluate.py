@@ -6,6 +6,7 @@
 
 import argparse
 import os
+import sys
 from pathlib import Path
 from statistics import mean
 
@@ -114,5 +115,8 @@ def main() -> None:
             print(f"{path} に {len(scored)} クエリの検索結果を書き出した\n")
         run = {qid: [isbn for isbn, _ in hits] for qid, hits in scored.items()}
 
-    rows = score_queries(select_queries(queries, args.split), run, evalset.read_qrels(args.qrels))
+    try:
+        rows = score_queries(select_queries(queries, args.split), run, evalset.read_qrels(args.qrels))
+    except ValueError as e:
+        sys.exit(str(e))
     print(to_report(args.split, rows))
