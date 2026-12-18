@@ -299,6 +299,29 @@ uv run human-judge import    # 点数を埋めた CSV を読み戻し、κ を�
 - 行は `no` の列で組に対応させる。並べ替えたり ISBN の表示が変わったりしても、`no` と `id` の列を消さなければよい
 - `import` は、人の点数を `eval/human-qrels.tsv` に書き出し、LLM との線形の重み付き κ と、点数のずれた組を出す。LLM の判定（`eval/qrels.tsv`）が先に要る
 
+## nDCG を測る
+
+評価セットで、今の検索の nDCG@10 と judged@10 を測る。式と決まりは [評価セット](evaluation.md) の「指標」、測った値は [計測結果](results.md) にある。
+
+### 前提
+
+- index `books` に評価用のコーパスを投入してある（上の「書誌の投入」）。保存した run から計算し直すだけなら ES は要らない
+- 判定（`eval/qrels.tsv`）がある
+
+### 測る
+
+```bash
+uv run evaluate                                       # dev（27件）を測る
+uv run evaluate --split test                          # test（13件）を測る。各段階の最後に1回だけ
+uv run evaluate --save <構成の名前>                    # 検索結果を eval/runs/<構成の名前>.tsv にも保存する
+uv run evaluate --run eval/runs/<構成の名前>.tsv       # 検索せずに、保存した run から計算し直す
+```
+
+- 全体の平均、型（A〜E）ごとの平均、クエリごとの値が出る
+- `--save` は、`--split` によらず全クエリ（dev・test）の上位10件を保存する。構成を変えて測った結果を残すときに付ける
+- 判定を足したあとは、比べる構成をすべて `--run` で計算し直してから比べる（同じ qrels で比べるため）
+- 接続先は環境変数 `ES_URL` で変えられる（既定: `http://localhost:9200`）
+
 ## 整形・lint・テスト
 
 ruff（整形・lint）と pytest の実行方法、テストの置き場所と方針は [実装ルール](coding-rules.md) にある。
