@@ -100,6 +100,10 @@ def main() -> None:
     print(f"nDCG@10 {metrics.ndcg_at_k(top, judgments):.4f}  {last}")
     print("* は本のスコアを決めたフィールド（best_fields なので最大のフィールドの合計がスコアになる）\n")
     for isbn, rank in select_books(top, judgments):
-        book = search_query.get_book(client, isbn) or {"isbn": isbn, "title": "（books に無い）"}
+        book = search_query.get_book(client, isbn)
+        if book is None:
+            # 判定済みの本が索引に無いのは、評価用のコーパスと索引がずれているとき。_explain は 404 になるので呼ばない
+            print(f"圏外  {judgments.get(isbn)}点  {isbn}  （books に無い）")
+            continue
         result = search_query.explain(client, query["query"], isbn)
         print("\n".join(to_book_lines(rank, judgments.get(isbn), {**book, "isbn": isbn}, result)))
