@@ -339,7 +339,7 @@ q01	9784xxxxxxxxx	current,target
 1行が1クエリ。
 
 ```json
-{"id": "q01", "split": "dev", "type": "topic", "query": "社会心理学 入門", "intent": "社会心理学を初めて学ぶ人向けの入門書・教科書"}
+{"id": "q01", "split": "test", "type": "title", "query": "幸せを科学する", "intent": "書籍『幸せを科学する 心理学からわかったこと』そのもの", "target_isbn": "9784xxxxxxxxx"}
 ```
 
 | 項目 | 中身 |
