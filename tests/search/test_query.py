@@ -112,3 +112,22 @@ def test_get_book_missing_index_raises(es):
         query.get_book(es, "9780000000002", index="test-books-missing")
 
     assert e.value.error == "index_not_found_exception"
+
+
+@pytest.mark.es
+def test_explain_returns_score_breakdown_of_matching_book(es):
+    res = query.explain(es, "機械学習", "9780000000002", index=TEST_INDEX)
+    top = query.search(es, "機械学習", size=1, from_=0, index=TEST_INDEX)["hits"][0]
+
+    assert res["matched"] is True
+    assert res["score"] == pytest.approx(top["score"])
+    assert res["explanation"]["value"] == res["score"]
+    assert res["explanation"]["details"]
+
+
+@pytest.mark.es
+def test_explain_of_unmatched_book_is_not_matched(es):
+    res = query.explain(es, "機械学習", "9780000000003", index=TEST_INDEX)
+
+    assert res["matched"] is False
+    assert res["score"] == 0

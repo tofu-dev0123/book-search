@@ -50,6 +50,18 @@ def search(
     }
 
 
+def explain(
+    client: Elasticsearch,
+    q: str,
+    isbn: str,
+    index: str = INDEX,
+    build: Callable[[str], dict] = build_query,
+) -> dict:
+    """検索と同じクエリで、1冊のスコアの内訳（_explain）を返す。一致しない本は matched が False・スコアが 0。"""
+    res = client.explain(index=index, id=isbn, query=build(q))
+    return {"matched": res["matched"], "score": res["explanation"]["value"], "explanation": res["explanation"]}
+
+
 def get_book(client: Elasticsearch, isbn: str, index: str = INDEX) -> dict | None:
     # _id には ISBN を入れている（ingest/load.py）ので、検索せずに1件を直接取る
     try:
