@@ -39,3 +39,13 @@ def test_read_pool_returns_query_and_isbn(tmp_path):
     path.write_text("q1\t9780000000001\tcurrent,target\nq1\t9780000000002\tweighted\n", encoding="utf-8")
 
     assert evalset.read_pool(path) == [("q1", "9780000000001"), ("q1", "9780000000002")]
+
+
+def test_read_pool_sources_splits_sources(tmp_path):
+    path = tmp_path / "pool.tsv"
+    path.write_text("q1\t1\tcurrent,target\nq1\t2\tweighted\nq2\t1\tcurrent\n", encoding="utf-8")
+
+    assert evalset.read_pool_sources(path) == {
+        "q1": {"1": ["current", "target"], "2": ["weighted"]},
+        "q2": {"1": ["current"]},
+    }
