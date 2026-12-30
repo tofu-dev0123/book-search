@@ -42,6 +42,15 @@ def read_pool(path: Path = POOL_PATH) -> list[tuple[str, str]]:
         return [(cols[0], cols[1]) for cols in (line.rstrip("\n").split("\t") for line in f if line.strip())]
 
 
+def read_pool_sources(path: Path = POOL_PATH) -> dict[str, dict[str, list[str]]]:
+    """プールを、クエリの id から「ISBN から、どこから入ったかの一覧への対応」への対応にして返す。"""
+    pool: dict[str, dict[str, list[str]]] = {}
+    with path.open(encoding="utf-8") as f:
+        for qid, isbn, sources in (line.rstrip("\n").split("\t") for line in f if line.strip()):
+            pool.setdefault(qid, {})[isbn] = sources.split(",")
+    return pool
+
+
 def read_qrels(path: Path) -> dict[tuple[str, str], int]:
     """TREC 形式の判定を、(クエリの id, ISBN) から点数への対応にして返す。"""
     with path.open(encoding="utf-8") as f:

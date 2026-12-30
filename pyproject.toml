@@ -21,6 +21,8 @@ judge = "book_search.evaluation.judge:main"
 human-judge = "book_search.evaluation.human:main"
 evaluate = "book_search.evaluation.evaluate:main"
 explain = "book_search.evaluation.explain:main"
+extend-pool = "book_search.evaluation.extend_pool:main"
+compare = "book_search.evaluation.compare:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

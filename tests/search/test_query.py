@@ -11,15 +11,36 @@ from book_search.search import query
 TEST_INDEX = "test-books"
 
 
-def test_build_query_searches_all_fields():
-    assert query.build_query("歴史") == {"multi_match": {"query": "歴史", "fields": query.SEARCH_FIELDS}}
+def test_build_query_baseline_is_stage1_query():
+    # 段階1 の build_query が返していたクエリ（best_fields の既定で、type を書かない）と同じであること
+    expected = {"multi_match": {"query": "歴史", "fields": ["title", "author", "publisher", "description"]}}
+
+    assert query.build_query("歴史", "baseline") == expected
 
 
-def test_pool_queries_weight_fields_or_use_most_fields():
-    assert query.build_weighted_query("歴史") == {"multi_match": {"query": "歴史", "fields": query.WEIGHTED_FIELDS}}
-    assert query.build_most_fields_query("歴史") == {
-        "multi_match": {"query": "歴史", "fields": query.SEARCH_FIELDS, "type": "most_fields"}
+def test_build_query_defaults_to_api_config():
+    assert query.API_CONFIG in query.CONFIGS
+    assert query.build_query("歴史") == query.build_query("歴史", query.API_CONFIG)
+
+
+def test_build_query_pool_configs_weight_fields_or_use_most_fields():
+    assert query.build_query("歴史", "weighted") == {
+        "multi_match": {"query": "歴史", "fields": ["title^3", "author^2", "publisher", "description"]}
     }
+    assert query.build_query("歴史", "most_fields") == {
+        "multi_match": {
+            "query": "歴史",
+            "fields": ["title", "author", "publisher", "description"],
+            "type": "most_fields",
+        }
+    }
+
+
+def test_build_query_does_not_share_config_values():
+    built = query.build_query("歴史", "baseline")
+    built["multi_match"]["fields"].append("isbn")
+
+    assert query.CONFIGS["baseline"]["fields"] == ["title", "author", "publisher", "description"]
 
 
 def record(isbn: str, title: str, text: str | None) -> dict:
@@ -78,9 +99,9 @@ def test_get_book_returns_book(es):
 
 
 @pytest.mark.es
-@pytest.mark.parametrize("build", [query.build_weighted_query, query.build_most_fields_query])
-def test_search_with_pool_query_returns_matching_books(es, build):
-    res = query.search(es, "機械学習", size=10, from_=0, index=TEST_INDEX, build=build)
+@pytest.mark.parametrize("config", ["weighted", "most_fields"])
+def test_search_with_config_returns_matching_books(es, config):
+    res = query.search(es, "機械学習", size=10, from_=0, index=TEST_INDEX, config=config)
 
     assert [hit["isbn"] for hit in res["hits"]] == ["9780000000002"]
 
