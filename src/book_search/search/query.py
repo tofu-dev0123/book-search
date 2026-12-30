@@ -3,35 +3,35 @@
 API に依存しない関数として持ち、評価スクリプトからも直接呼べるようにする。
 """
 
-from collections.abc import Callable
+import copy
 
 from elasticsearch import Elasticsearch, NotFoundError
 
 INDEX = "books"
 
-# 検索対象のフィールド。重み付けは評価セットで測ってから入れる（#12）
+# 検索対象のフィールド
 SEARCH_FIELDS = ["title", "author", "publisher", "description"]
 
 # レスポンスに含める _source のフィールド
 SOURCE_FIELDS = ["isbn", "title", "author", "publisher", "pubdate", "cover", "description"]
 
+# 検索の構成。multi_match のパラメータ（query を除く）を値で持ち、構成どうしの違いを値の差分で読めるようにする。
+# 採らなかった構成も消さない。eval/runs/ の run と名前で対応させるため（docs/evaluation.md の「構成の採用の基準」）
+CONFIGS: dict[str, dict] = {
+    # 段階1 ベースライン。multi_match の既定（best_fields）で、重みなし
+    "baseline": {"fields": SEARCH_FIELDS},
+    # プールを集めるときに使った構成（docs/evaluation.md の「プールの作り方」）
+    "weighted": {"fields": ["title^3", "author^2", "publisher", "description"]},
+    "most_fields": {"fields": SEARCH_FIELDS, "type": "most_fields"},
+}
 
-def build_query(q: str) -> dict:
-    # multi_match の既定（best_fields）を使う。type と重みは並び順だけを変えるので、測ってから変える
-    return {"multi_match": {"query": q, "fields": SEARCH_FIELDS}}
+# API が使う構成。評価で測った構成と API の構成をずらさないため、環境変数では切り替えず、この名前を変える差分で採用する
+API_CONFIG = "baseline"
 
 
-# 評価セットのプールを集めるときだけ使うクエリ（docs/evaluation.md の「プールの作り方」）。
-# 今の検索と並び方の違う書籍を拾うためのもので、API が使う build_query は変えない
-WEIGHTED_FIELDS = ["title^3", "author^2", "publisher", "description"]
-
-
-def build_weighted_query(q: str) -> dict:
-    return {"multi_match": {"query": q, "fields": WEIGHTED_FIELDS}}
-
-
-def build_most_fields_query(q: str) -> dict:
-    return {"multi_match": {"query": q, "fields": SEARCH_FIELDS, "type": "most_fields"}}
+def build_query(q: str, config: str = API_CONFIG) -> dict:
+    # 構成の値を呼び出し側に書き換えられないよう、写しを渡す
+    return {"multi_match": {"query": q, **copy.deepcopy(CONFIGS[config])}}
 
 
 def search(
@@ -40,9 +40,9 @@ def search(
     size: int,
     from_: int,
     index: str = INDEX,
-    build: Callable[[str], dict] = build_query,
+    config: str = API_CONFIG,
 ) -> dict:
-    res = client.search(index=index, query=build(q), size=size, from_=from_, source=SOURCE_FIELDS)
+    res = client.search(index=index, query=build_query(q, config), size=size, from_=from_, source=SOURCE_FIELDS)
     return {
         "total": res["hits"]["total"]["value"],
         "took_ms": res["took"],
@@ -55,10 +55,10 @@ def explain(
     q: str,
     isbn: str,
     index: str = INDEX,
-    build: Callable[[str], dict] = build_query,
+    config: str = API_CONFIG,
 ) -> dict:
     """検索と同じクエリで、1冊のスコアの内訳（_explain）を返す。一致しない本は matched が False・スコアが 0。"""
-    res = client.explain(index=index, id=isbn, query=build(q))
+    res = client.explain(index=index, id=isbn, query=build_query(q, config))
     return {"matched": res["matched"], "score": res["explanation"]["value"], "explanation": res["explanation"]}
 
 

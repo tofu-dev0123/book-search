@@ -5,7 +5,7 @@
 
 import argparse
 import os
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
 
 from elasticsearch import Elasticsearch
@@ -13,12 +13,14 @@ from elasticsearch import Elasticsearch
 from book_search.evaluation import evalset, matching
 from book_search.search import query as search_query
 
-# 集め方ごとの検索と件数（docs/evaluation.md の「プールの作り方」の表）
-SEARCHES: list[tuple[str, Callable[[str], dict], int]] = [
-    ("current", search_query.build_query, 30),
-    ("weighted", search_query.build_weighted_query, 10),
-    ("most_fields", search_query.build_most_fields_query, 10),
+# 集め方ごとの名前・検索の構成・件数（docs/evaluation.md の「プールの作り方」の表）。
+# 構成は名前で固定し、API の構成（API_CONFIG）を後で変えても段階1 のプールの集め方は変えない
+SEARCHES: list[tuple[str, str, int]] = [
+    ("current", "baseline", 30),
+    ("weighted", "weighted", 10),
+    ("most_fields", "most_fields", 10),
 ]
+PARAPHRASE_CONFIG = "baseline"
 PARAPHRASE_SIZE = 10
 
 
@@ -49,8 +51,8 @@ def find_editions(targets: dict[str, tuple[dict, str]], summaries: Iterable[dict
     return found
 
 
-def search_isbns(client: Elasticsearch, q: str, size: int, build: Callable[[str], dict]) -> list[str]:
-    return [hit["isbn"] for hit in search_query.search(client, q, size=size, from_=0, build=build)["hits"]]
+def search_isbns(client: Elasticsearch, q: str, size: int, config: str) -> list[str]:
+    return [hit["isbn"] for hit in search_query.search(client, q, size=size, from_=0, config=config)["hits"]]
 
 
 def to_lines(pool: dict[str, dict[str, list[str]]]) -> list[str]:
@@ -78,11 +80,11 @@ def main() -> None:
     targets: dict[str, tuple[dict, str]] = {}
     for query in queries:
         qid = query["id"]
-        for source, build, size in SEARCHES:
-            entries[qid] += [(isbn, source) for isbn in search_isbns(client, query["query"], size, build)]
+        for source, config, size in SEARCHES:
+            entries[qid] += [(isbn, source) for isbn in search_isbns(client, query["query"], size, config)]
         if query["type"] == "intent":
             for text in paraphrases[qid]:
-                hits = search_isbns(client, text, PARAPHRASE_SIZE, search_query.build_query)
+                hits = search_isbns(client, text, PARAPHRASE_SIZE, PARAPHRASE_CONFIG)
                 entries[qid] += [(isbn, "paraphrase") for isbn in hits]
         if query.get("target_isbn"):
             target = search_query.get_book(client, query["target_isbn"])

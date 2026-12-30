@@ -103,3 +103,10 @@ def test_collect_run_returns_ranked_hits_per_query(es):
     assert run["q3"] == []
     scores = [score for _, score in run["q1"]]
     assert scores == sorted(scores, reverse=True)
+
+
+@pytest.mark.es
+def test_collect_run_uses_given_config(es):
+    run = evaluate.collect_run(es, QUERIES[:1], index=TEST_INDEX, config="most_fields")
+
+    assert sorted(isbn for isbn, _ in run["q1"]) == ["9780000000001", "9780000000003"]

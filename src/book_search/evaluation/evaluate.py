@@ -1,6 +1,6 @@
 """評価セットで検索の nDCG@10 と judged@10 を測る。
 
-今の検索（API と同じ build_query）でクエリごとの上位10件を取るか、保存した run（eval/runs/）を読み直して計算する。
+検索の構成（既定は API と同じ構成）でクエリごとの上位10件を取るか、保存した run（eval/runs/）を読み直して計算する。
 既定は dev だけを測る。test は調整に使わないため、--split test を付けたときだけ測る（docs/evaluation.md）。
 """
 
@@ -24,12 +24,15 @@ def select_queries(queries: list[dict], split: str) -> list[dict]:
 
 
 def collect_run(
-    client: Elasticsearch, queries: list[dict], index: str = search_query.INDEX
+    client: Elasticsearch,
+    queries: list[dict],
+    index: str = search_query.INDEX,
+    config: str = search_query.API_CONFIG,
 ) -> dict[str, list[tuple[str, float]]]:
-    """クエリごとに今の検索の上位 K 件を取り、id から上位順の (ISBN, スコア) への対応にして返す。"""
+    """クエリごとに構成 config の検索の上位 K 件を取り、id から上位順の (ISBN, スコア) への対応にして返す。"""
     run = {}
     for query in queries:
-        res = search_query.search(client, query["query"], size=metrics.K, from_=0, index=index)
+        res = search_query.search(client, query["query"], size=metrics.K, from_=0, index=index, config=config)
         run[query["id"]] = [(hit["isbn"], hit["score"]) for hit in res["hits"]]
     return run
 
@@ -97,9 +100,17 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--run", type=Path, help="検索せずに、保存した run から計算し直す")
     source.add_argument("--save", metavar="NAME", help="検索結果を eval/runs/NAME.tsv に保存する（全クエリ分）")
+    parser.add_argument(
+        "--config",
+        choices=search_query.CONFIGS,
+        help=f"検索の構成（search.query.CONFIGS の名前。既定: API と同じ {search_query.API_CONFIG}）",
+    )
     parser.add_argument("--queries", type=Path, default=evalset.QUERIES_PATH, help="クエリ（既定: eval/queries.jsonl）")
     parser.add_argument("--qrels", type=Path, default=evalset.QRELS_PATH, help="判定（既定: eval/qrels.tsv）")
     args = parser.parse_args()
+
+    if args.run and args.config:
+        parser.error("--run と --config は一緒に指定できない（保存した run は検索し直さない）")
 
     queries = evalset.read_jsonl(args.queries)
     if args.run:
@@ -108,7 +119,7 @@ def main() -> None:
         client = Elasticsearch(os.environ.get("ES_URL", "http://localhost:9200"))
         # 保存する run は dev・test の両方を含める。1つの構成を1つのファイルで後から計算し直せるようにするため。
         # 表示は --split で選んだ側だけなので、test の値を見ながら調整することにはならない
-        scored = collect_run(client, queries)
+        scored = collect_run(client, queries, config=args.config or search_query.API_CONFIG)
         if args.save:
             path = evalset.RUNS_DIR / f"{args.save}.tsv"
             evalset.write_run(path, scored, args.save)
