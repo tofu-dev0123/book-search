@@ -314,6 +314,7 @@ uv run human-judge import    # 点数を埋めた CSV を読み戻し、κ を�
 uv run evaluate                                       # dev（27件）を測る
 uv run evaluate --split test                          # test（13件）を測る。各段階の最後に1回だけ
 uv run evaluate --save <構成の名前>                    # 検索結果を eval/runs/<構成の名前>.tsv にも保存する
+uv run evaluate --config <構成の名前>                  # search.query.CONFIGS の構成で測る（既定: API と同じ構成）
 uv run evaluate --run eval/runs/<構成の名前>.tsv       # 検索せずに、保存した run から計算し直す
 ```
 
@@ -321,6 +322,23 @@ uv run evaluate --run eval/runs/<構成の名前>.tsv       # 検索せずに、
 - `--save` は、`--split` によらず全クエリ（dev・test）の上位10件を保存する。構成を変えて測った結果を残すときに付ける
 - 判定を足したあとは、比べる構成をすべて `--run` で計算し直してから比べる（同じ qrels で比べるため）
 - 接続先は環境変数 `ES_URL` で変えられる（既定: `http://localhost:9200`）
+
+### 構成を比べる
+
+新しい構成を測り、未判定の本を判定に足してから、main の構成と比べる。手順の決まりと採否の基準は [評価セット](evaluation.md) の「新しい手法を測るとき」「構成の採用の基準」にある。
+
+```bash
+uv run evaluate --config <名前> --save <名前>          # 1. 構成を測り、run を保存する
+uv run extend-pool eval/runs/<名前>.tsv               # 2. run の上位10件の未判定の組を eval/pool.tsv に足す
+uv run judge submit --missing                         # 3. 足した組を判定する
+uv run judge collect
+uv run compare eval/runs/<main の構成>.tsv eval/runs/<名前>.tsv   # 4. 比べる（--split test で test）
+```
+
+- 構成は `src/book_search/search/query.py` の `CONFIGS` に、multi_match のパラメータ（`query` を除く）として足す
+- `extend-pool` は、どこから入ったかの欄に run の名前（ファイル名から `.tsv` を除いたもの）を書く。同じ run を2回足しても組は増えない。判定済みの組は足さない
+- `compare` は、2つの run を今の `eval/qrels.tsv` で計算し直して比べる。全体の Δ（候補 − 基準）・両者の judged@10・上がった・下がった・同じクエリの数・並べ替え検定の p 値・型ごとの差・クエリごとの差（Δ の小さい順）が出る。ES は要らない
+- 採ると決めたら、`search.query.API_CONFIG` をその構成の名前に変える
 
 ### スコアの内訳を見る
 
