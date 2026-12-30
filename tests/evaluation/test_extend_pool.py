@@ -1,3 +1,5 @@
+import pytest
+
 from book_search.evaluation import extend_pool, pool
 
 POOL = {"q1": {"a": ["current"], "b": ["current"]}}
@@ -51,3 +53,19 @@ def test_add_run_does_not_change_given_pool():
     extend_pool.add_run(POOL, {"q1": ["b", "c"]}, QRELS, "cand")
 
     assert POOL == {"q1": {"a": ["current"], "b": ["current"]}}
+
+
+def test_check_run_name_accepts_saved_run_name():
+    extend_pool.check_run_name("stage2-cross_fields.v1")
+
+
+@pytest.mark.parametrize("name", ["a,b", "a b", "名前", ""])
+def test_check_run_name_rejects_separators_and_other_characters(name):
+    with pytest.raises(ValueError):
+        extend_pool.check_run_name(name)
+
+
+@pytest.mark.parametrize("name", ["current", "weighted", "most_fields", "paraphrase", "target", "edition"])
+def test_check_run_name_rejects_pool_source_names(name):
+    with pytest.raises(ValueError, match="集め方"):
+        extend_pool.check_run_name(name)

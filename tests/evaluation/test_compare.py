@@ -42,9 +42,10 @@ def test_compare_raises_when_queries_differ():
 
 
 def test_permutation_p_value_is_fixed_by_seed():
+    # シード 0・10,000回で出る値。シードの固定が崩れると変わる
     diffs = [0.2, 0.0, -0.3, 0.3, 0.1, -0.05]
 
-    assert compare.permutation_p_value(diffs) == compare.permutation_p_value(diffs)
+    assert compare.permutation_p_value(diffs) == 7556 / 10001
 
 
 def test_permutation_p_value_matches_exact_test_for_small_input():

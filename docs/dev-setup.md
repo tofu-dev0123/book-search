@@ -336,7 +336,7 @@ uv run compare eval/runs/<main の構成>.tsv eval/runs/<名前>.tsv   # 4. 比�
 ```
 
 - 構成は `src/book_search/search/query.py` の `CONFIGS` に、multi_match のパラメータ（`query` を除く）として足す
-- `extend-pool` は、どこから入ったかの欄に run の名前（ファイル名から `.tsv` を除いたもの）を書く。同じ run を2回足しても組は増えない。判定済みの組は足さない
+- `extend-pool` は、どこから入ったかの欄に run の名前（ファイル名から `.tsv` を除いたもの）を書く。名前は英数字と `_` `.` `-` だけにし、`build-pool` の集め方の名前（`current` など）と重ねない（重なると止まる）。同じ run を2回足しても組は増えない。判定済みの組は足さない
 - `compare` は、2つの run を今の `eval/qrels.tsv` で計算し直して比べる。全体の Δ（候補 − 基準）・両者の judged@10・上がった・下がった・同じクエリの数・並べ替え検定の p 値・型ごとの差・クエリごとの差（Δ の小さい順）が出る。ES は要らない
 - 採ると決めたら、`search.query.API_CONFIG` をその構成の名前に変える
 
